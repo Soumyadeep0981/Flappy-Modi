@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Flappy Modi — Ultimate</title>
+    <style>
+      :root {
+        --ui-bg: rgba(255, 255, 255, 0.9);
+        --accent: #ff9900;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Inter, system-ui, Arial;
+        background: #87ceeb;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #ui {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        z-index: 200;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        background: var(--ui-bg);
+        border-radius: clamp(8px, 1.5vh, 12px);
+        padding: clamp(6px, 1.5vh, 10px) clamp(10px, 2vw, 16px);
+        border: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: clamp(14px, 2.2vh, 18px);
+      }
+      .btn.small {
+        padding: clamp(5px, 1vh, 8px) clamp(8px, 1.5vw, 12px);
+        font-size: clamp(12px, 1.8vh, 16px);
+      }
+      #topRight {
+        position: fixed;
+        right: 12px;
+        top: 12px;
+        z-index: 200;
+        display: flex;
+        gap: 8px;
+        /* Initially hidden */
+        display: none;
+      }
+      #hud {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 12px;
+        z-index: 180;
+        background: rgba(255, 255, 255, 0.85);
+        padding: clamp(6px, 1.5vh, 10px) clamp(12px, 2.5vw, 18px);
+        border-radius: clamp(10px, 2vh, 14px);
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+        font-size: clamp(16px, 2.5vh, 22px);
+      }
+      #startScreen,
+      #gameOverScreen {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2));
+        z-index: 150;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.95);
+        padding: clamp(12px, 3vh, 24px) clamp(16px, 4vw, 32px);
+        border-radius: clamp(12px, 3vh, 20px);
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+      }
+      .title {
+        font-size: clamp(20px, 4vw, 44px);
+        font-weight: 900;
+        color: #222;
+        letter-spacing: 1px;
+      }
+      .muted {
+        color: #444;
+        opacity: 0.9;
+        font-weight: 600;
+        font-size: clamp(14px, 2.5vh, 18px);
+      }
+      #musicControls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .small-muted {
+        font-size: clamp(10px, 1.8vh, 14px);
+        color: #333;
+        opacity: 0.8;
+      }
+      footer {
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        z-index: 200;
+        color: #222;
+        font-size: clamp(10px, 1.5vh, 14px);
+        background: var(--ui-bg);
+        padding: clamp(5px, 1vh, 8px) clamp(8px, 1.5vw, 12px);
+        border-radius: clamp(8px, 1.2vh, 10px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      }
+      /* Responsive adjustments for smaller screens */
+      @media (max-width: 600px) {
+        #ui {
+          flex-direction: column;
+        }
+        #topRight {
+          flex-direction: column;
+        }
+        #fullscreenBtn {
+          display: none; /* Hide fullscreen button on small screens */
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui">
+      <button id="musicBtn" class="btn">Play Music</button>
+      <div id="musicControls" style="display: none">
+        <button class="btn small" data-music="0">Music 1</button>
+        <button class="btn small" data-music="1">Music 2</button>
+        <button class="btn small" data-music="2">Music 3</button>
+        <button id="muteBtn" class="btn small">Mute</button>
+      </div>
+      <button id="toggleSounds" class="btn small">Sounds: ON</button>
+    </div>
+
+    <div id="topRight">
+      <button id="fullscreenBtn" class="btn small">Fullscreen</button>
+      <button id="playBtn" class="btn small" style="display: none;">Play</button>
+      <button id="pauseBtn" class="btn small">Pause</button>
+      <button id="uiRestartBtn" class="btn small">Restart</button>
+    </div>
+
+    <div id="hud">
+      Score: <span id="score">0</span> &nbsp;&nbsp; High:
+      <span id="high">0</span>
+    </div>
+
+    <div id="startScreen">
+      <div class="card">
+        <div class="title">Flappy Modi — Ultimate</div>
+        <div class="muted">
+          Tap / Click / Space to fly. Avoid Rahul pillars.
+        </div>
+        <div style="height: 12px"></div>
+        <div style="display: flex; gap: 8px; justify-content: center">
+          <button id="startBtn" class="btn">Tap to Start</button>
+          <button id="demoBtn" class="btn">Demo Mode</button>
+        </div>
+        <div style="height: 8px"></div>
+        <div class="small-muted">
+          Game will switch Day / Night every 30s. Difficulty ramps up over time.
+        </div>
+      </div>
+    </div>
+
+    <div id="gameOverScreen" style="display: none">
+      <div class="card">
+        <div class="title">Game Over</div>
+        <div class="muted">Score: <span id="finalScore">0</span></div>
+        <div style="height: 10px"></div>
+        <div style="display: flex; gap: 8px; justify-content: center">
+          <button id="restartBtn" class="btn">Try Again</button>
+          <button id="shareBtn" class="btn">Save/Share Score</button>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="c"></canvas>
+
+    <footer>
+      Developed by Soumyadeep
+    </footer>
+
+    <!-- Audio elements (preload) -->
+    <audio id="bg1" loop src="bg_music_1.mp3"></audio>
+    <audio id="bg2" loop src="bg_music_2.mp3"></audio>
+    <audio id="bg3" loop src="bg_music_3.mp3"></audio>
+    <audio id="jumpSnd" src="jump.mp3"></audio>
+    <audio id="scoreSnd" src="score.mp3"></audio>
+    <audio id="explSnd" src="explosion.mp3"></audio>
+    <audio id="hitSnd" src="hit.mp3"></audio>
+
+    <script>
+      (() => {
+        // Canvas setup
+        const canvas = document.getElementById("c");
+        const ctx = canvas.getContext("2d", { alpha: false });
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          devicePixelRatio = window.devicePixelRatio || 1;
+        }
+        let devicePixelRatio = 1;
+        resize();
+        window.addEventListener("resize", () => {
+          resize();
+          // Also reset player to recalculate sizes based on new canvas dimensions
+          player.reset();
+        });
+
+        // DOM
+        const startScreen = document.getElementById("startScreen");
+        const startBtn = document.getElementById("startBtn");
+        const demoBtn = document.getElementById("demoBtn");
+        const gameOverScreen = document.getElementById("gameOverScreen");
+        const restartBtn = document.getElementById("restartBtn");
+        const finalScoreEl = document.getElementById("finalScore");
+        const scoreEl = document.getElementById("score");
+        const highEl = document.getElementById("high");
+        const musicBtn = document.getElementById("musicBtn");
+        const musicControls = document.getElementById("musicControls");
+        const musicButtons = musicControls.querySelectorAll("[data-music]");
+        const bg1 = document.getElementById("bg1");
+        const bg2 = document.getElementById("bg2");
+        const bg3 = document.getElementById("bg3");
+        const muteBtn = document.getElementById("muteBtn");
+        const jumpSnd = document.getElementById("jumpSnd");
+        const scoreSnd = document.getElementById("scoreSnd");
+        const explSnd = document.getElementById("explSnd");
+        const hitSnd = document.getElementById("hitSnd");
+        const toggleSounds = document.getElementById("toggleSounds");
+        const fullscreenBtn = document.getElementById("fullscreenBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const playBtn = document.getElementById("playBtn");
+        const uiRestartBtn = document.getElementById("uiRestartBtn");
+
+        // Game state
+        let audioUnlocked = false;
+        let running = false;
+        let paused = false;
+        let demo = false;
+        let score = 0;
+        let highScore = Number(localStorage.getItem("flappy_modi_high") || 0);
+        highEl.textContent = highScore;
+
+        // Time / modes
+        let isNight = false;
+        let dayNightTimer = 0;
+        const DAYNIGHT_INTERVAL = 30000; // ms
+
+        // Difficulty
+        let difficultyTimer = 0;
+        let basePipeSpeed = 3;
+        let pipeGapRatio = 0.3; // fraction of canvas height
+        const DIFFICULTY_INCREASE_INTERVAL = 12000; // ms
+
+        // Assets with fallback if not loaded
+        const images = {};
+        const assetsToLoad = {
+          modiji: "modiji.png",
+          wing: "wing.png",
+          rahul: "rahul.png",
+          cloud: "cloud.png",
+          fire: "fire.png",
+          explosion: "explosion.png",
+          background: "background.jpg",
+          stars: "stars.png",
+        };
+
+        let assetsLoaded = 0;
+        let totalAssets = Object.keys(assetsToLoad).length;
+
+        function loadImage(name, src) {
+          return new Promise((res) => {
+            const img = new Image();
+            img.onload = () => {
+              images[name] = img;
+              assetsLoaded++;
+              res(true);
+            };
+            img.onerror = () => {
+              images[name] = null;
+              assetsLoaded++;
+              res(false);
+            };
+            img.src = src;
+          });
+        }
+
+        // Preload images (non-blocking UI)
+        (async () => {
+          const promises = [];
+          for (const [k, v] of Object.entries(assetsToLoad)) {
+            promises.push(loadImage(k, v));
+          }
+          await Promise.all(promises);
+          // ready; but we still show start screen
+        })();
+
+        // Sounds controls
+        let soundEnabled = true;
+        toggleSounds.onclick = () => {
+          soundEnabled = !soundEnabled;
+          toggleSounds.textContent = soundEnabled
+            ? "Sounds: ON"
+            : "Sounds: OFF";
+        };
+
+        let currentBG = null;
+        let bgPlayingIndex = -1;
+        const bgTracks = [bg1, bg2, bg3];
+        function playBG(index) {
+          // stop others
+          bgTracks.forEach((t, i) => {
+            try {
+              t.pause();
+              t.currentTime = 0;
+            } catch {}
+          });
+          const t = bgTracks[index];
+          if (!t) return;
+          t.volume = 0.6;
+          t.play().catch(() => {
+            /* autoplay prevented */
+          });
+          currentBG = t;
+          bgPlayingIndex = index;
+        }
+
+        // Mobile browsers require a user gesture to unlock audio.
+        // This function should be called on the first user interaction.
+        function unlockAudio() {
+          if (audioUnlocked) return;
+          console.log("Attempting to unlock audio...");
+          const allAudio = [...bgTracks, jumpSnd, scoreSnd, explSnd, hitSnd];
+          allAudio.forEach((audio) => {
+            if (!audio) return;
+            // A common technique: play and pause a silent track or a real track at 0 volume
+            const wasPaused = audio.paused;
+            if (wasPaused) {
+              audio.play().catch(() => {});
+              audio.pause();
+            }
+          });
+          audioUnlocked = true;
+          console.log("Audio unlocked.");
+        }
+
+        musicBtn.onclick = () => {
+          // show controls
+          musicControls.style.display = "flex";
+          musicBtn.style.display = "none";
+        };
+        musicButtons.forEach((b) => {
+          b.onclick = () => {
+            const idx = Number(b.getAttribute("data-music"));
+            playBG(idx);
+            musicControls.style.display = "flex";
+          };
+        });
+
+        let muted = false;
+        muteBtn.onclick = () => {
+          muted = !muted;
+          if (muted) {
+            bgTracks.forEach((t) => {
+              try {
+                t.pause();
+              } catch {}
+            });
+            muteBtn.textContent = "Muted";
+          } else {
+            if (bgPlayingIndex >= 0) playBG(bgPlayingIndex);
+            muteBtn.textContent = "Mute";
+          }
+        };
+
+        fullscreenBtn.onclick = () => {
+          const el = document.documentElement;
+          if (!document.fullscreenElement) {
+            el.requestFullscreen?.();
+          } else {
+            document.exitFullscreen?.();
+          }
+        };
+
+        pauseBtn.onclick = () => {
+          if (!running) return;
+          paused = true;
+          pauseBtn.style.display = "none";
+          playBtn.style.display = "block";
+        };
+
+        playBtn.onclick = () => {
+          if (!running) return;
+          paused = false;
+          playBtn.style.display = "none";
+          pauseBtn.style.display = "block";
+          lastTime = performance.now(); // resume timer
+        };
+
+        uiRestartBtn.onclick = () => {
+          if (running || explosion) {
+            // Reset pause/play buttons to default state
+            startGame();
+          }
+        };
+
+        // Game objects
+        function random(min, max) {
+          return Math.random() * (max - min) + min;
+        }
+
+        class Player {
+          constructor() {
+            this.reset();
+          }
+          reset() {
+            this.size = Math.max(48, canvas.height * 0.09);
+            this.x = canvas.width * 0.14;
+            this.y = canvas.height * 0.5;
+            this.width = this.size;
+            this.height = this.size;
+            this.vel = 0;
+            this.gravity = canvas.height * 0.0012;
+            this.rotation = 0;
+            this.isJumping = false;
+            this.wingPhase = 0;
+          }
+          jump() {
+            this.vel = -canvas.height * 0.02;
+            this.isJumping = true;
+            this.wingPhase = 0;
+            if (soundEnabled && !muted)
+              try {
+                jumpSnd.currentTime = 0;
+                jumpSnd.play();
+              } catch (e) {}
+          }
+          update(dt) {
+            // responsive re-calc
+            this.size = Math.max(48, canvas.height * 0.09);
+            this.width = this.size;
+            this.height = this.size;
+            this.gravity = canvas.height * 0.001;
+
+            this.vel += this.gravity * dt;
+            this.y += this.vel * dt;
+
+            // rotation for visuals
+            this.rotation = Math.max(-0.8, Math.min(1.2, this.vel * 0.02));
+
+            // Wing animation
+            // flap faster when jump (negative vel), slower when falling
+            const flapSpeed = 0.25 + Math.max(0, -this.vel * 0.01);
+            this.wingPhase += flapSpeed * dt * 0.06;
+            // stop jumping flag when upward velocity subsides
+            if (this.vel > 0) this.isJumping = false;
+          }
+          draw(ctx) {
+            // wings behind
+            const wingW = this.width * 0.9;
+            const wingH = this.height * 0.6;
+            const flapOffset =
+              Math.sin(this.wingPhase) * (this.isJumping ? 12 : 6);
+
+            if (images.wing) {
+              ctx.save();
+              ctx.globalAlpha = 0.95;
+              ctx.drawImage(
+                images.wing,
+                this.x - wingW * 0.6,
+                this.y + flapOffset,
+                wingW,
+                wingH
+              );
+              ctx.restore();
+            } else {
+              // fallback wing drawing
+              ctx.save();
+              ctx.fillStyle = "rgba(255,255,255,0.85)";
+              ctx.beginPath();
+              ctx.ellipse(
+                this.x - wingW * 0.1,
+                this.y + this.height * 0.15 + flapOffset,
+                wingW * 0.7,
+                wingH * 0.6,
+                -0.3,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // draw player (modiji)
+            if (images.modiji) {
+              ctx.save();
+              ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+              ctx.rotate(this.rotation);
+              ctx.drawImage(
+                images.modiji,
+                -this.width / 2,
+                -this.height / 2,
+                this.width,
+                this.height
+              );
+              ctx.restore();
+            } else {
+              // fallback: simple circle + turban
+              ctx.save();
+              ctx.fillStyle = "#f2c08d";
+              ctx.beginPath();
+              ctx.ellipse(
+                this.x + this.width / 2,
+                this.y + this.height / 2,
+                this.width / 2,
+                this.height / 2,
+                0,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+              ctx.fillStyle = "#b22222";
+              ctx.fillRect(
+                this.x + this.width * 0.1,
+                this.y + this.height * 0.05,
+                this.width * 0.8,
+                this.height * 0.15
+              );
+              ctx.restore();
+            }
+
+            // fire booster when jumping
+            if (images.fire) {
+              if (this.vel < 0) {
+                const fw = this.width * 0.6,
+                  fh = this.height * 0.4;
+                ctx.save();
+                ctx.globalAlpha = 0.9;
+                ctx.drawImage(
+                  images.fire,
+                  this.x + this.width * 0.2,
+                  this.y + this.height - fh * 0.2,
+                  fw,
+                  fh
+                );
+                ctx.restore();
+              }
+            } else {
+              if (this.vel < 0) {
+                ctx.save();
+                ctx.fillStyle = "orange";
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width * 0.45, this.y + this.height);
+                ctx.lineTo(
+                  this.x + this.width * 0.2,
+                  this.y + this.height + this.height * 0.5
+                );
+                ctx.lineTo(
+                  this.x + this.width * 0.7,
+                  this.y + this.height + this.height * 0.4
+                );
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          }
+        }
+
+        class Pipe {
+          constructor(x, top, width, gap) {
+            this.x = x;
+            this.top = top;
+            this.width = width;
+            this.gap = gap;
+            this.passed = false;
+          }
+          update(speed, dt) {
+            this.x -= speed * dt;
+          }
+          draw(ctx) {
+            // top
+            if (images.rahul) {
+              ctx.drawImage(images.rahul, this.x, 0, this.width, this.top);
+              // bottom
+              ctx.drawImage(
+                images.rahul,
+                this.x,
+                this.top + this.gap,
+                this.width,
+                canvas.height - (this.top + this.gap)
+              );
+            } else {
+              ctx.save();
+              ctx.fillStyle = "#2b7a78";
+              ctx.fillRect(this.x, 0, this.width, this.top);
+              ctx.fillRect(
+                this.x,
+                this.top + this.gap,
+                this.width,
+                canvas.height - (this.top + this.gap)
+              );
+              ctx.restore();
+            }
+          }
+        }
+
+        // Background clouds
+        class Cloud {
+          constructor(x, y, speed, size) {
+            this.x = x;
+            this.y = y;
+            this.speed = speed;
+            this.size = size;
+          }
+          update(dt) {
+            this.x -= this.speed * dt;
+            if (this.x < -this.size * 2) this.x = canvas.width + this.size;
+          }
+          draw(ctx) {
+            if (images.cloud) {
+              ctx.globalAlpha = 0.9;
+              ctx.drawImage(
+                images.cloud,
+                this.x,
+                this.y,
+                this.size * 2,
+                this.size
+              );
+              ctx.globalAlpha = 1;
+            } else {
+              ctx.save();
+              ctx.fillStyle = "rgba(255,255,255,0.9)";
+              ctx.beginPath();
+              ctx.ellipse(
+                this.x,
+                this.y,
+                this.size,
+                this.size * 0.6,
+                0,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        // Explosion visual
+        function drawExplosion(x, y, progress) {
+          if (images.explosion) {
+            const size = 20 + progress * 120;
+            ctx.save();
+            ctx.globalAlpha = 1 - progress;
+            ctx.drawImage(
+              images.explosion,
+              x - size / 2,
+              y - size / 2,
+              size,
+              size
+            );
+            ctx.restore();
+          } else {
+            ctx.save();
+            ctx.beginPath();
+            ctx.fillStyle = `rgba(255, ${Math.floor(
+              200 - progress * 200
+            )}, 0, ${1 - progress})`;
+            ctx.arc(x, y, 10 + progress * 60, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Game variables
+        let player = new Player();
+        let pipes = [];
+        let clouds = [];
+        let lastPipeTime = 0;
+        let pipeInterval = 1400; // ms (recomputed with difficulty)
+        let lastTime = performance.now();
+        let explosion = null; // {x,y, start, duration}
+
+        function resetGame() {
+          score = 0;
+          scoreEl.textContent = score;
+          pipes = [];
+          clouds = [];
+          // init clouds
+          for (let i = 0; i < 6; i++) {
+            clouds.push(
+              new Cloud(
+                random(0, canvas.width),
+                random(canvas.height * 0.05, canvas.height * 0.4),
+                random(0.02, 0.12),
+                random(40, 140)
+              )
+            );
+          }
+          player.reset();
+          lastPipeTime = performance.now();
+          pipeInterval = 1200;
+          basePipeSpeed = canvas.width * 0.0035;
+
+          // Dynamically adjust gap based on screen width for better responsive difficulty.
+          // Narrow screens (e.g., 360px) get a larger gap (~0.45), wide screens get a smaller one (~0.3).
+          const minWidth = 360, maxWidth = 1920;
+          const minGap = 0.45, maxGap = 0.30;
+          const widthRatio = (canvas.width - minWidth) / (maxWidth - minWidth);
+          pipeGapRatio = minGap + (maxGap - minGap) * widthRatio;
+          pipeGapRatio = Math.max(maxGap, Math.min(minGap, pipeGapRatio)); // Clamp the value
+
+          difficultyTimer = 0;
+          dayNightTimer = 0;
+          isNight = false;
+          explosion = null;
+        }
+
+        function spawnPipe() {
+          // Dynamically adjust pipe width
+          const baseWidth = 80;
+          const scaleFactor = Math.min(1.5, canvas.width / 800);
+          const width = Math.max(70, baseWidth * scaleFactor);
+          const gap = Math.max(
+            canvas.height * 0.18,
+            canvas.height * pipeGapRatio
+          );
+          const topMin = canvas.height * 0.08;
+          const topMax = canvas.height * 0.6;
+          const top = random(topMin, topMax);
+          pipes.push(new Pipe(canvas.width + 20, top, width, gap));
+        }
+
+        // collision check
+        function collides(player, pipe) {
+          const px1 = player.x,
+            py1 = player.y,
+            px2 = player.x + player.width,
+            py2 = player.y + player.height;
+          const rx1 = pipe.x,
+            ry1 = 0,
+            rx2 = pipe.x + pipe.width,
+            ry2 = pipe.top;
+          const bx1 = pipe.x,
+            by1 = pipe.top + pipe.gap,
+            bx2 = pipe.x + pipe.width,
+            by2 = canvas.height;
+          // AABB overlap with top or bottom rect
+          if (!(px2 < rx1 || px1 > rx2 || py2 < ry1 || py1 > ry2)) return true;
+          if (!(px2 < bx1 || px1 > bx2 || py2 < by1 || py1 > by2)) return true;
+          return false;
+        }
+
+        // Input handlers
+        function doJump() { if (running && !paused) player.jump(); }
+
+        // keyboard & touch
+        window.addEventListener("keydown", (e) => {
+          const gameOverFlag = !running && explosion;
+
+          if (e.code === "Space" || e.code === "ArrowUp") {
+            e.preventDefault();
+            if (!running && !gameOverFlag) startGame();
+            else doJump();
+          }
+          if (e.code === "KeyP") {
+            paused = !paused;
+          }
+        });
+        window.addEventListener(
+          "touchstart",
+          (e) => {
+            const gameOverFlag = !running && explosion;
+
+            e.preventDefault();
+            if (!running && !gameOverFlag) startGame();
+            else doJump();
+          },
+          { passive: false }
+        );
+        window.addEventListener("mousedown", (e) => {
+          const gameOverFlag = !running && explosion;
+          if (!running && !gameOverFlag) startGame();
+          else doJump();
+        });
+
+        // Game flow
+        function startGame() {
+          demo = false;
+          running = true;
+          paused = false;
+          explosion = null;
+
+          startScreen.style.display = "none";
+          gameOverScreen.style.display = "none";
+          document.getElementById("topRight").style.display = "flex";
+          // Reset pause/play buttons
+          pauseBtn.style.display = "block";
+          playBtn.style.display = "none";
+
+          resetGame();
+          lastTime = performance.now();
+          // Start music if not already playing
+          if (bgPlayingIndex < 0) {
+            playBG(0);
+          }
+          requestAnimationFrame(loop);
+        }
+
+        startBtn.onclick = () => {
+          startGame();
+        };
+        demoBtn.onclick = () => {
+          demo = true;
+          startGame();
+        };
+
+        restartBtn.onclick = () => {
+          startGame();
+        };
+
+        // share/save score button (just copies to clipboard)
+        document.getElementById("shareBtn").onclick = () => {
+          try {
+            navigator.clipboard
+              .writeText(`I scored ${score} in Flappy Modi!`)
+              .then(() => alert("Score copied to clipboard!"));
+          } catch (e) {
+            alert("Copy this: I scored " + score);
+          }
+        };
+
+        // explosion trigger
+        function triggerExplosion(x, y) {
+          explosion = { x, y, start: performance.now(), duration: 900 };
+          if (soundEnabled && !muted)
+            try {
+              explSnd.currentTime = 0;
+              explSnd.play();
+            } catch (e) {}
+        }
+
+        // Game loop
+        function loop(ts) {
+          const dtMs = Math.min(40, ts - lastTime);
+          const dt = dtMs / 16.6667; // normalized steps (60fps baseline)
+          lastTime = ts;
+
+          if (running && !paused) {
+          // update day/night timer
+          dayNightTimer += dtMs;
+          if (dayNightTimer > DAYNIGHT_INTERVAL) {
+            dayNightTimer = 0;
+            isNight = !isNight;
+          }
+
+          // difficulty ramp
+          difficultyTimer += dtMs;
+          if (difficultyTimer > DIFFICULTY_INCREASE_INTERVAL) {
+            difficultyTimer = 0;
+            basePipeSpeed *= 1.06; // speed up
+            pipeGapRatio = Math.max(0.2, pipeGapRatio - 0.01); // shrink gap
+            pipeInterval = Math.max(900, pipeInterval - 60);
+          }
+
+          // Demo mode AI
+          if (demo && pipes.length > 0) {
+            const nextPipe = pipes.find(p => p.x + p.width > player.x);
+            if (nextPipe) {
+              const safeZoneCenter = nextPipe.top + nextPipe.gap / 2;
+              const playerCenter = player.y + player.height / 2;
+              if (playerCenter > safeZoneCenter) {
+                doJump();
+              }
+            }
+          }
+
+          // spawn pipes
+          if (ts - lastPipeTime > pipeInterval) {
+            spawnPipe();
+            lastPipeTime = ts;
+          }
+
+          // update player
+          player.update(dt);
+
+
+          // update pipes and score
+          const currentSpeed = basePipeSpeed;
+          for (let i = pipes.length - 1; i >= 0; i--) {
+            const p = pipes[i];
+            p.update(currentSpeed, dt);
+            if (!p.passed && p.x + p.width < player.x) {
+              p.passed = true;
+              score += 1;
+              scoreEl.textContent = score;
+              if (soundEnabled && !muted)
+                try {
+                  scoreSnd.currentTime = 0;
+                  scoreSnd.play();
+                } catch (e) {}
+              // update high score
+              if (score > highScore) {
+                highScore = score;
+                localStorage.setItem("flappy_modi_high", highScore);
+                highEl.textContent = highScore;
+              }
+            }
+            if (p.x + p.width < -50) pipes.splice(i, 1);
+          }
+
+          // update clouds
+          for (let c of clouds) c.update(dt);
+
+          } // end of if(running && !paused)
+
+          // check collisions
+          if (running && !paused) {
+            for (let p of pipes) {
+              if (collides(player, p)) {
+                if (currentBG) {
+                  try {
+                    currentBG.pause();
+                  } catch (e) {}
+                }
+                if (soundEnabled && !muted)
+                  try {
+                    hitSnd.currentTime = 0;
+                    hitSnd.play();
+                  } catch (e) {}
+                running = false;
+                triggerExplosion(
+                  player.x + player.width / 2,
+                  player.y + player.height / 2
+                );
+                break;
+              }
+            }
+            // ground/ceiling collision
+            if (player.y + player.height >= canvas.height || player.y <= 0) {
+              if (running) {
+                running = false;
+                triggerExplosion(
+                  player.x + player.width / 2,
+                  Math.min(canvas.height - 10, player.y + player.height / 2)
+                );
+              }
+            }
+          }
+
+          // draw
+          drawScene(ts);
+
+          // explosion lifecycle
+          if (explosion) {
+            const prog = (ts - explosion.start) / explosion.duration;
+            drawExplosion(explosion.x, explosion.y, Math.min(1, prog));
+            if (prog >= 1) {
+              showGameOver(); // Show game over screen instead of auto-restarting
+              explosion = null; // Prevent re-triggering
+            }
+          }
+
+          requestAnimationFrame(loop);
+        }
+
+        function showGameOver() {
+          // Hide in-game controls when game over screen is shown
+          document.getElementById("topRight").style.display = "none";
+          finalScoreEl.textContent = score;
+          startScreen.style.display = "none";
+          gameOverScreen.style.display = "flex";
+          running = false;
+          // stop bg music playback optionally
+          // We will let music continue playing through the game over screen
+          // try {
+          //   if (currentBG && bgPlayingIndex >= 0) {
+          //      currentBG.pause();
+          //   }
+          // } catch {}
+        }
+
+        // drawing main scene
+        function drawScene(ts) {
+          // clear
+          ctx.fillStyle = isNight ? "#0b2740" : "#87CEEB";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // moving background image (optional)
+          if (images.background && !isNight) {
+            const scale = Math.max(
+              canvas.width / images.background.width,
+              canvas.height / images.background.height
+            );
+            ctx.drawImage(
+              images.background,
+              0,
+              0,
+              images.background.width,
+              images.background.height,
+              0,
+              0,
+              canvas.width,
+              canvas.height
+            );
+          }
+
+          // stars at night
+          if (isNight) {
+            if (images.stars) {
+              ctx.globalAlpha = 0.9;
+              ctx.drawImage(images.stars, 0, 0, canvas.width, canvas.height);
+              ctx.globalAlpha = 1;
+            } else {
+              // fallback scattered stars
+              ctx.save();
+              for (let i = 0; i < 80; i++) {
+                ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`;
+                ctx.fillRect(
+                  (i * 97) % canvas.width,
+                  ((i * 61) % canvas.height) * 0.6,
+                  2,
+                  2
+                );
+              }
+              ctx.restore();
+            }
+          }
+
+          // clouds
+          for (let c of clouds) c.draw(ctx);
+
+          // pipes
+          for (let p of pipes) p.draw(ctx);
+
+          // player
+          player.draw(ctx);
+
+          // HUD drawn in DOM; optionally draw extra effects
+          // small shadow strip
+          ctx.save();
+          ctx.globalAlpha = 0.07;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, canvas.height - 6, canvas.width, 6);
+          ctx.restore();
+        }
+
+        // initialize
+        resetGame();
+
+        // auto-start demo? no, wait for user.
+        // update score/hud periodically
+        setInterval(() => {
+          scoreEl.textContent = score;
+          highEl.textContent = highScore;
+        }, 300);
+
+        // Attempt to play bg music when user interacts with musicBtn
+        musicBtn.addEventListener("click", () => {
+          // attempt to play first track quietly to allow audio context unlock
+          if (bg1)
+            try {
+              bg1.play().catch(() => {});
+            } catch (e) {}
+          musicControls.style.display = "flex";
+        });
+
+        // small accessibility: allow starting by clicking canvas center when start screen visible
+        canvas.addEventListener("click", () => {
+          if (startScreen.style.display !== "none") startGame();
+        });
+
+        // Most robust way to unlock audio on mobile: a one-time listener for the first user gesture.
+        function initAudioUnlock() {
+          const unlockHandler = () => {
+            unlockAudio();
+            document.removeEventListener("touchend", unlockHandler);
+            document.removeEventListener("click", unlockHandler);
+            document.removeEventListener("keydown", unlockHandler);
+          };
+          document.addEventListener("touchend", unlockHandler, { once: true });
+          document.addEventListener("click", unlockHandler, { once: true });
+          document.addEventListener("keydown", unlockHandler, { once: true });
+        }
+        initAudioUnlock();
+      })();
+    </script>
+  </body>
+</html>
